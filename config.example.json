@@ -1,0 +1,32 @@
+{
+  "applicant": {
+    "first_name": "Your",
+    "last_name": "Name",
+    "email": "yourname.jobs@gmail.com",
+    "phone": "+1-555-000-0000",
+    "linkedin_url": "https://linkedin.com/in/yourprofile",
+    "github_url": "https://github.com/yourusername",
+    "portfolio_url": "",
+    "location": "San Francisco, CA",
+    "willing_to_relocate": false,
+    "work_authorization": "US Citizen",
+    "account_base_password": "ChangeMe2026"
+  },
+  "ollama": {
+    "base_url": "http://localhost:11434",
+    "match_model": "llama3.2",
+    "cover_letter_model": "llama3.2"
+  },
+  "application": {
+    "min_match_score": 0.65,
+    "max_applications_per_run": 20,
+    "delay_between_companies_s": [8, 20],
+    "headed_browser": true,
+    "chrome_profile_dir": "~/.job_applicator/chrome_profile"
+  },
+  "gmail_imap": {
+    "enabled": false,
+    "app_password": ""
+  },
+  "log_path": "applications.log"
+}

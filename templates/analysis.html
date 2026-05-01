@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ analysis.job_title }} · CareerGap</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="topnav">
+      <a href="/" class="topnav-brand">CareerGap</a>
+      <div class="topnav-actions">
+        <button class="btn btn-ghost btn-sm" id="delete-btn">Delete</button>
+        <a href="/new" class="btn btn-primary btn-sm">+ New</a>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <div class="analysis-header">
+        <div class="analysis-header-left">
+          <a href="/" class="back-link">← All analyses</a>
+          <h1 class="analysis-title">{{ analysis.job_title }}</h1>
+          <div class="analysis-meta">
+            {% if analysis.company %}<span class="analysis-company">{{ analysis.company }}</span><span class="meta-sep">·</span>{% endif %}
+            <span class="analysis-date">{{ analysis.created_at | fmt_datetime }}</span>
+          </div>
+        </div>
+        {% if analysis.readiness %}
+        <div class="readiness-pill readiness-pill--{{ analysis.readiness | readiness_class }}">
+          <span class="readiness-label">Readiness</span>
+          <span class="readiness-value">{{ analysis.readiness }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="analysis-body" id="analysis-body"></div>
+
+      <div class="analysis-footer">
+        <button class="btn btn-danger" id="delete-btn-footer">Delete this analysis</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const rawText = {{ analysis.analysis_text | tojson }};
+
+    // Render markdown
+    marked.setOptions({ breaks: true, gfm: true });
+    const container = document.getElementById('analysis-body');
+    container.innerHTML = marked.parse(rawText);
+
+    // Wrap Week-N sections into visual timeline cards
+    function buildTimeline() {
+      const headings = Array.from(container.querySelectorAll('h2'));
+      const weekHeadings = headings.filter(h => /^Week\s+\d/i.test(h.textContent.trim()));
+      if (weekHeadings.length === 0) return;
+
+      weekHeadings.forEach((h2, idx) => {
+        const card = document.createElement('div');
+        card.className = 'week-card';
+
+        // Extract week number for the badge
+        const weekMatch = h2.textContent.match(/Week\s+([\d–\-]+)/i);
+        const badge = document.createElement('div');
+        badge.className = 'week-badge';
+        badge.textContent = weekMatch ? weekMatch[1] : String(idx + 1);
+
+        // Collect all siblings until next h1/h2
+        const siblings = [];
+        let next = h2.nextElementSibling;
+        while (next && !['H1', 'H2'].includes(next.tagName)) {
+          siblings.push(next);
+          next = next.nextElementSibling;
+        }
+
+        h2.parentNode.insertBefore(card, h2);
+        card.appendChild(badge);
+
+        // Strip "Week N-M:" from the heading text, keep just the skill name
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'week-title';
+        titleEl.textContent = h2.textContent.replace(/^Week\s+[\d–\-]+:\s*/i, '').trim();
+        card.appendChild(titleEl);
+        h2.remove();
+
+        siblings.forEach(s => card.appendChild(s));
+      });
+    }
+
+    buildTimeline();
+
+    // Delete handlers
+    async function doDelete() {
+      if (!confirm('Delete this analysis? This cannot be undone.')) return;
+      const res = await fetch('/analysis/{{ analysis.id }}', { method: 'DELETE' });
+      if (res.ok) window.location.href = '/';
+    }
+    document.getElementById('delete-btn').addEventListener('click', doDelete);
+    document.getElementById('delete-btn-footer').addEventListener('click', doDelete);
+  </script>
+</body>
+</html>

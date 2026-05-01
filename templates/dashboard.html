@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Career Gap Analyzer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="topnav">
+      <span class="topnav-brand">CareerGap</span>
+      <a href="/new" class="btn btn-primary">+ New Analysis</a>
+    </nav>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Your Analyses</h1>
+          <p class="page-subtitle">Click any card to view the full breakdown and learning plan.</p>
+        </div>
+      </div>
+
+      {% if analyses %}
+      <div class="tile-grid">
+        {% for a in analyses %}
+        <a href="/analysis/{{ a.id }}" class="tile">
+          <div class="tile-avatar tile-avatar--{{ a.readiness | readiness_class }}">
+            {{ (a.company or a.job_title) | initials }}
+          </div>
+          <div class="tile-body">
+            <div class="tile-title">{{ a.job_title }}</div>
+            {% if a.company %}
+            <div class="tile-company">{{ a.company }}</div>
+            {% endif %}
+            <div class="tile-meta">
+              <span class="tile-date">{{ a.created_at | fmt_date }}</span>
+              {% if a.readiness %}
+              <span class="badge badge--{{ a.readiness | readiness_class }}">{{ a.readiness }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="tile-arrow">→</div>
+        </a>
+        {% endfor %}
+      </div>
+
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">◎</div>
+        <h2 class="empty-title">No analyses yet</h2>
+        <p class="empty-desc">Upload your resume and a job description to get a no-nonsense gap analysis and week-by-week learning plan.</p>
+        <a href="/new" class="btn btn-primary">Start your first analysis</a>
+      </div>
+      {% endif %}
+    </main>
+  </div>
+</body>
+</html>

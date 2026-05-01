@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Analysis · CareerGap</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="topnav">
+      <a href="/" class="topnav-brand">CareerGap</a>
+      <span class="topnav-label">New Analysis</span>
+    </nav>
+
+    <main class="main-content main-content--narrow">
+
+      <!-- FORM STATE -->
+      <div id="view-form">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">New Gap Analysis</h1>
+            <p class="page-subtitle">Paste a job description and your resume. Get a brutally honest plan.</p>
+          </div>
+        </div>
+
+        <div id="error-box" class="error-box hidden">
+          <span class="error-icon">!</span>
+          <p id="error-msg"></p>
+        </div>
+
+        <form id="analyze-form" class="analysis-form">
+          <div class="form-row">
+            <div class="field-group">
+              <label for="job_title">Job Title <span class="required">*</span></label>
+              <input type="text" id="job_title" name="job_title" placeholder="e.g. Senior Backend Engineer" required>
+            </div>
+            <div class="field-group">
+              <label for="company">Company <span class="optional">(optional)</span></label>
+              <input type="text" id="company" name="company" placeholder="e.g. Stripe">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Resume</label>
+            <div class="upload-area" id="upload-area">
+              <input type="file" id="pdf_file" name="pdf_file" accept=".pdf" class="upload-input">
+              <div class="upload-label">
+                <span class="upload-icon">⬆</span>
+                <span id="upload-text">Drop PDF here or <span class="upload-link">browse</span></span>
+              </div>
+            </div>
+            <div class="field-or">— or paste text —</div>
+            <textarea id="resume_text" name="resume_text"
+              placeholder="Paste your resume text here..." rows="6"></textarea>
+          </div>
+
+          <div class="field-group">
+            <label for="job_description">Job Description <span class="required">*</span></label>
+            <textarea id="job_description" name="job_description" required
+              placeholder="Paste the full job posting — title, requirements, responsibilities, everything..." rows="10"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <a href="/" class="btn btn-ghost">Cancel</a>
+            <button type="submit" id="submit-btn" class="btn btn-primary">Analyze my gap →</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- STREAMING STATE -->
+      <div id="view-streaming" class="hidden">
+        <div class="streaming-header">
+          <div class="spinner"></div>
+          <div>
+            <div class="streaming-title" id="streaming-title">Analyzing...</div>
+            <div class="streaming-sub">This takes 30–60 seconds. Hang tight.</div>
+          </div>
+        </div>
+        <div class="stream-box">
+          <pre id="stream-text" class="stream-text"></pre>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById('analyze-form');
+    const errorBox = document.getElementById('error-box');
+    const errorMsg = document.getElementById('error-msg');
+    const viewForm = document.getElementById('view-form');
+    const viewStreaming = document.getElementById('view-streaming');
+    const streamText = document.getElementById('stream-text');
+    const submitBtn = document.getElementById('submit-btn');
+    const uploadArea = document.getElementById('upload-area');
+    const uploadText = document.getElementById('upload-text');
+    const pdfInput = document.getElementById('pdf_file');
+    const streamingTitle = document.getElementById('streaming-title');
+
+    // File drag & drop
+    uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+    uploadArea.addEventListener('drop', e => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type === 'application/pdf') {
+        pdfInput.files = e.dataTransfer.files;
+        uploadText.innerHTML = `<span class="upload-icon">✓</span> ${file.name}`;
+        uploadArea.classList.add('has-file');
+      }
+    });
+    pdfInput.addEventListener('change', () => {
+      const file = pdfInput.files[0];
+      if (file) {
+        uploadText.innerHTML = `<span class="upload-icon">✓</span> ${file.name}`;
+        uploadArea.classList.add('has-file');
+      }
+    });
+
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorBox.classList.remove('hidden');
+      viewForm.classList.remove('hidden');
+      viewStreaming.classList.add('hidden');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Analyze my gap →';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const jd = document.getElementById('job_description').value.trim();
+      const jobTitle = document.getElementById('job_title').value.trim();
+      const pdf = pdfInput.files[0];
+      const resumeText = document.getElementById('resume_text').value.trim();
+
+      if (!jobTitle) { showError('Job title is required.'); return; }
+      if (!jd) { showError('Job description is required.'); return; }
+      if (!pdf && !resumeText) { showError('Please upload a resume PDF or paste your resume text.'); return; }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Analyzing...';
+      errorBox.classList.add('hidden');
+      viewForm.classList.add('hidden');
+      viewStreaming.classList.remove('hidden');
+      streamingTitle.textContent = `Analyzing for ${jobTitle}${document.getElementById('company').value.trim() ? ' at ' + document.getElementById('company').value.trim() : ''}...`;
+      streamText.textContent = '';
+
+      const formData = new FormData();
+      if (pdf) formData.append('pdf_file', pdf);
+      if (resumeText) formData.append('resume_text', resumeText);
+      formData.append('job_description', jd);
+      formData.append('job_title', jobTitle);
+      formData.append('company', document.getElementById('company').value.trim());
+
+      let response;
+      try {
+        response = await fetch('/analyze', { method: 'POST', body: formData });
+      } catch {
+        showError('Network error — could not reach the server.');
+        return;
+      }
+
+      if (!response.ok) {
+        let errText = 'Something went wrong.';
+        try { const d = await response.json(); errText = d.error || errText; } catch {}
+        showError(errText);
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let fullText = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = decoder.decode(value, { stream: true });
+        fullText += chunk;
+
+        const errorMatch = fullText.match(/\n\n__ERROR__:(.+)/);
+        if (errorMatch) {
+          showError(errorMatch[1].trim());
+          return;
+        }
+
+        const savedMatch = fullText.match(/\n\n__SAVED__:(\d+)/);
+        if (savedMatch) {
+          window.location.href = '/analysis/' + savedMatch[1];
+          return;
+        }
+
+        streamText.textContent = fullText;
+        streamText.scrollTop = streamText.scrollHeight;
+      }
+    });
+  </script>
+</body>
+</html>

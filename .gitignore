@@ -1,0 +1,15 @@
+.env
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# Personal config and sensitive data — never commit
+config.json
+applications.log
+*.parsed.json
+
+# Database
+*.db
+*.sqlite
